@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cellostämmare</title>
+<meta name="theme-color" content="#2a120a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a120a;--wood:#6b2e14;--ink:#f6e9da;--dim:#c9a98c;--ok:#7fd18b;--warn:#f0a04b;--line:#4a2214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#7a3417 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:520px;padding:20px 16px 32px;display:flex;flex-direction:column;gap:18px}
+h1{font:600 34px/1.05 Fraunces,Georgia,serif;margin:4px 0 0;text-align:center}
+.sub{color:var(--dim);text-align:center;margin:0;font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cellostämmare</h1>
+  <p class="sub">Spela en lös sträng – nålen visar om du ligger högt eller lågt.</p>
+</header>
+
+<style>
+.dial{position:relative;background:#1b0b06;border:1px solid var(--line);border-radius:24px;padding:16px 12px 18px;text-align:center}
+.dial svg{width:100%;height:auto;display:block}
+.note{font:600 72px/1 Fraunces,Georgia,serif;margin-top:-8px}
+.note small{font-size:28px;color:var(--dim)}
+.read{display:flex;justify-content:center;gap:18px;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
+.status{margin-top:6px;font-weight:600;min-height:1.5em}
+.inTune{color:var(--ok)}.off{color:var(--warn)}
+</style>
+<section class="dial" aria-live="polite">
+  <svg viewBox="0 0 300 170" aria-hidden="true">
+    <g id="ticks"></g>
+    <path d="M150 160 L150 30" id="needle" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" style="transform-origin:150px 160px;transition:transform .12s linear"/>
+    <circle cx="150" cy="160" r="7" fill="var(--ink)"/>
+    <text x="26" y="166" fill="var(--dim)" font-size="12" text-anchor="middle">−50</text>
+    <text x="274" y="166" fill="var(--dim)" font-size="12" text-anchor="middle">+50</text>
+  </svg>
+  <div class="note" id="note">–</div>
+  <div class="read"><span id="hz">– Hz</span><span id="cents">– cent</span></div>
+  <div class="status" id="status">Tryck på Starta</div>
+</section>
+
+<style>
+.strings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.str{background:var(--wood);border-radius:16px;padding:12px 4px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid transparent;transition:border-color .15s,background .15s}
+.str b{font:600 28px/1 Fraunces,Georgia,serif}
+.str span{font-size:13px;color:var(--dim)}
+.str.on{border-color:var(--ink)}
+.str.tuned{background:#2f5a35}
+.mode{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--dim);font-size:14px;flex-wrap:wrap}
+.mode button{background:transparent;color:var(--ink);text-decoration:underline;padding:10px 4px;min-height:44px}
+</style>
+<section>
+  <div class="strings" id="strings"></div>
+  <div class="mode"><span id="modeTxt">Läge: automatisk strängigenkänning</span><button id="auto">Automatiskt</button></div>
+</section>
+
+<style>
+.ctrl{display:flex;flex-direction:column;gap:12px}
+.go{background:var(--ink);color:var(--bg);font-weight:600;font-size:18px;border-radius:999px;min-height:56px}
+.go.stop{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#1b0b06;border:1px solid var(--line);border-radius:16px;padding:10px 14px;flex-wrap:wrap}
+.row label{color:var(--dim);font-size:15px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{background:var(--wood);width:44px;height:44px;border-radius:12px;font-size:20px}
+.step output{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.tone{background:var(--wood);border-radius:12px;padding:0 16px;min-height:44px}
+.tone[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.err{color:var(--warn);font-size:15px;text-align:center;margin:0}
+footer{color:var(--dim);font-size:13px;text-align:center}
+</style>
+<section class="ctrl">
+  <button class="go" id="go">Starta mikrofonen</button>
+  <p class="err" id="err" hidden></p>
+  <div class="row">
+    <label for="a4">Kammarton A</label>
+    <div class="step"><button id="aDown" aria-label="Sänk kammartonen">−</button><output id="a4">440 Hz</output><button id="aUp" aria-label="Höj kammartonen">+</button></div>
+  </div>
+  <div class="row">
+    <label>Referenston för vald sträng</label>
+    <button class="tone" id="tone" aria-pressed="false">Spela ton</button>
+  </div>
+</section>
+<footer>Strängar: C2 · G2 · D3 · A3. Allt ljud analyseras lokalt i din telefon.</footer>
+</main>
+
+<script>
+{
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','H'];
+const STR=[{n:'C',o:2,m:36},{n:'G',o:2,m:43},{n:'D',o:3,m:50},{n:'A',o:3,m:57}];
+let a4=440,sel=-1,locked=false,ctx=null,an=null,stream=null,buf=null,raf=0,osc=null,smooth=null,tunedAt=[0,0,0,0];
+try{const s=+localStorage.getItem('a4');if(s>=400&&s<=480)a4=s}catch(e){}
+const $=id=>document.getElementById(id);
+const freq=m=>a4*2**((m-69)/12);
+
+// skala
+$('ticks').innerHTML=Array.from({length:21},(_,i)=>{
+  const c=-50+i*5,a=(c/50)*60*Math.PI/180,big=c%25===0,r1=big?110:118,r2=130;
+  const x=v=>150+Math.sin(a)*v,y=v=>160-Math.cos(a)*v;
+  const col=Math.abs(c)<=5?'var(--ok)':'var(--dim)';
+  return `<line x1="${x(r1)}" y1="${y(r1)}" x2="${x(r2)}" y2="${y(r2)}" stroke="${col}" stroke-width="${big?3:1.5}" stroke-linecap="round"/>`
+}).join('');
+
+function drawStrings(){
+  $('strings').innerHTML=STR.map((s,i)=>`<button class="str${i===sel?' on':''}${Date.now()-tunedAt[i]<4000?' tuned':''}" data-i="${i}" aria-pressed="${locked&&i===sel}"><b>${s.n}</b><span>${freq(s.m).toFixed(1)} Hz</span></button>`).join('');
+}
+drawStrings();
+$('strings').addEventListener('click',e=>{
+  const b=e.target.closest('.str');if(!b)return;
+  sel=+b.dataset.i;locked=true;
+  $('modeTxt').textContent=`Läge: låst på ${STR[sel].n}-strängen`;
+  if(osc)startTone();drawStrings();
+});
+$('auto').onclick=()=>{locked=false;$('modeTxt').textContent='Läge: automatisk strängigenkänning';drawStrings()};
+
+function setA4(v){a4=Math.max(415,Math.min(466,v));$('a4').textContent=a4+' Hz';try{localStorage.setItem('a4',a4)}catch(e){}if(osc&&sel>=0)osc.frequency.value=freq(STR[sel].m);drawStrings()}
+$('aDown').onclick=()=>setA4(a4-1);$('aUp').onclick=()=>setA4(a4+1);setA4(a4);
+
+function ensureCtx(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}
+
+function startTone(){
+  stopTone();if(sel<0){sel=3}
+  const c=ensureCtx();osc=c.createOscillator();const g=c.createGain();
+  osc.type='sawtooth';osc.frequency.value=freq(STR[sel].m);
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;
+  g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.18,c.currentTime+.08);
+  osc.connect(f).connect(g).connect(c.destination);osc.start();osc._g=g;
+  $('tone').setAttribute('aria-pressed','true');$('tone').textContent='Stoppa ton';drawStrings();
+}
+function stopTone(){if(osc){try{osc._g.gain.setTargetAtTime(0,ctx.currentTime,.03);osc.stop(ctx.currentTime+.15)}catch(e){}osc=null}$('tone').setAttribute('aria-pressed','false');$('tone').textContent='Spela ton'}
+$('tone').onclick=()=>osc?stopTone():startTone();
+
+// YIN-tonhöjdsdetektion
+function yin(b,sr){
+  const N=b.length>>1,minT=Math.floor(sr/400),maxT=Math.min(N-1,Math.floor(sr/55));
+  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);
+  if(rms<0.008)return -1;
+  const d=new Float32Array(maxT+1);
+  for(let t=1;t<=maxT;t++){let s=0;for(let i=0;i<N;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+  let run=0;d[0]=1;
+  for(let t=1;t<=maxT;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+  let tau=-1;
+  for(let t=minT;t<=maxT;t++){if(d[t]<0.12){while(t+1<=maxT&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<0)return -1;
+  const x0=d[tau-1],x1=d[tau],x2=tau+1<=maxT?d[tau+1]:x1,den=x0+x2-2*x1;
+  const bt=den?tau+(x0-x2)/(2*den):tau;
+  return sr/bt;
+}
+
+let miss=0;
+function loop(){
+  an.getFloatTimeDomainData(buf);
+  const f=yin(buf,ctx.sampleRate);
+  if(f>0){
+    miss=0;
+    smooth=smooth&&Math.abs(1200*Math.log2(f/smooth))<60?smooth*.7+f*.3:f;
+    show(smooth);
+  }else if(++miss>15){smooth=null;idle()}
+  raf=requestAnimationFrame(loop);
+}
+function idle(){
+  $('needle').style.transform='rotate(0deg)';$('needle').style.opacity=.35;
+  $('note').innerHTML='–';$('hz').textContent='– Hz';$('cents').textContent='– cent';
+  $('status').className='status';$('status').textContent='Lyssnar … spela en sträng';
+}
+function show(f){
+  let target;
+  if(locked&&sel>=0)target=STR[sel];
+  else{
+    const m=12*Math.log2(f/a4)+69;
+    let best=0;STR.forEach((s,i)=>{if(Math.abs(s.m-m)<Math.abs(STR[best].m-m))best=i});
+    if(best!==sel){sel=best;drawStrings()}
+    target=STR[best];
+  }
+  const midi=Math.round(12*Math.log2(f/a4)+69);
+  const cents=1200*Math.log2(f/freq(target.m));
+  const shown=Math.abs(cents)>600?1200*Math.log2(f/freq(midi)):cents;
+  const c=Math.max(-50,Math.min(50,shown));
+  $('needle').style.opacity=1;$('needle').style.transform=`rotate(${c/50*60}deg)`;
+  $('note').innerHTML=`${NAMES[((midi%12)+12)%12]}<small>${Math.floor(midi/12)-1}</small>`;
+  $('hz').textContent=f.toFixed(1)+' Hz';
+  $('cents').textContent=(cents>0?'+':'')+Math.round(Math.max(-999,Math.min(999,cents)))+' cent';
+  const st=$('status');
+  if(Math.abs(cents)<=4){st.className='status inTune';st.textContent=`${target.n}-strängen är stämd ✓`;
+    if(Date.now()-tunedAt[sel]>1000){tunedAt[sel]=Date.now();drawStrings()}}
+  else if(Math.abs(cents)>300){st.className='status off';st.textContent=`Långt från ${target.n} – ${cents<0?'skruva upp':'skruva ner'} mycket`}
+  else{st.className='status off';st.textContent=cents<0?`För lågt – spänn ${target.n}-strängen`:`För högt – släpp på ${target.n}-strängen`}
+}
+
+async function start(){
+  $('err').hidden=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){
+    $('err').hidden=false;$('err').textContent='Kunde inte öppna mikrofonen. Tillåt mikrofon för sidan i webbläsarens inställningar och försök igen.';return;
+  }
+  const c=ensureCtx();const src=c.createMediaStreamSource(stream);
+  an=c.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
+  const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=40;
+  src.connect(hp).connect(an);
+  $('go').textContent='Stoppa';$('go').classList.add('stop');idle();loop();
+}
+function stop(){
+  cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  $('go').textContent='Starta mikrofonen';$('go').classList.remove('stop');
+  $('status').className='status';$('status').textContent='Tryck på Starta';$('needle').style.transform='rotate(0deg)';
+}
+$('go').onclick=()=>stream?stop():start();
+idle();$('status').textContent='Tryck på Starta';
+}
+</script>
+</body>
+</html>
